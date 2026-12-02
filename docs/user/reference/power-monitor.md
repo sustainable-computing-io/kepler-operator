@@ -184,6 +184,32 @@ An explicit list replaces the default allowlist. Keep the OpenShift User
 Workload Monitoring entry when adding other consumers if that integration
 should continue to scrape metrics.
 
+With `rbac`, a kube-rbac-proxy sidecar serves the metrics over HTTPS on port
+`8443` of the `power-monitor` Service. Clients must send a bearer token whose
+audience is `power-monitor.<deployment-namespace>.svc`, which is
+`power-monitor.power-monitor.svc` in the default
+[deployment namespace](#deployment-namespace). A token without this audience,
+such as a pod's default service account token, gets `401 Unauthorized`. A
+service account that is not allowed to read metrics gets `403 Forbidden`.
+
+Create a token with the audience for an allowed service account:
+
+```bash
+TOKEN=$(kubectl create token prometheus -n monitoring \
+  --audience=power-monitor.power-monitor.svc)
+```
+
+Then query the Service from inside the cluster:
+
+```bash
+curl --cacert ca.crt -H "Authorization: Bearer $TOKEN" \
+  https://power-monitor.power-monitor.svc:8443/metrics
+```
+
+Here `ca.crt` is the CA that signed the `power-monitor-tls` certificate, which
+is the service CA on OpenShift. Pods can mount a projected `serviceAccountToken`
+volume with the same `audience` instead of creating a token by hand.
+
 #### Secrets
 
 Mount secrets into Kepler containers:
