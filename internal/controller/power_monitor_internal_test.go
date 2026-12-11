@@ -13,6 +13,9 @@ import (
 	"github.com/stretchr/testify/require"
 	"github.com/sustainable.computing.io/kepler-operator/api/v1alpha1"
 	"github.com/sustainable.computing.io/kepler-operator/pkg/components"
+	powermonitor "github.com/sustainable.computing.io/kepler-operator/pkg/components/power-monitor"
+	"github.com/sustainable.computing.io/kepler-operator/pkg/reconciler"
+	"github.com/sustainable.computing.io/kepler-operator/pkg/utils/k8s"
 	"k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/runtime"
@@ -53,4 +56,37 @@ func TestPowerMonitorInternalDeletionWaitsForNamespace(t *testing.T) {
 	_, err = r.runPowerMonitorReconcilers(ctx, pmi)
 	require.NoError(t, err)
 	assert.True(t, errors.IsNotFound(c.Get(ctx, client.ObjectKeyFromObject(pmi), pmi)))
+}
+
+func TestPowerMonitorExportersServiceMonitor(t *testing.T) {
+	pmi := &v1alpha1.PowerMonitorInternal{
+		ObjectMeta: metav1.ObjectMeta{Name: "power-monitor"},
+		Spec: v1alpha1.PowerMonitorInternalSpec{Kepler: v1alpha1.PowerMonitorInternalKeplerSpec{
+			Deployment: v1alpha1.PowerMonitorInternalKeplerDeploymentSpec{Namespace: "power-monitor"},
+		}},
+	}
+	ds := powermonitor.NewPowerMonitorDaemonSet(components.Full, pmi)
+
+	tests := []struct {
+		name                 string
+		hasServiceMonitorAPI bool
+	}{
+		{name: "ServiceMonitor API served", hasServiceMonitorAPI: true},
+		{name: "ServiceMonitor API not served", hasServiceMonitorAPI: false},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			rs, err := powerMonitorExporters(pmi, ds, k8s.Kubernetes, tt.hasServiceMonitorAPI)
+			require.NoError(t, err)
+
+			found := false
+			for _, r := range rs {
+				if _, ok := r.(reconciler.PowerMonitorServiceMonitorReconciler); ok {
+					found = true
+				}
+			}
+			assert.Equal(t, tt.hasServiceMonitorAPI, found)
+		})
+	}
 }

@@ -4,19 +4,25 @@ This guide helps you set up Prometheus and Grafana on vanilla Kubernetes to visu
 
 ## Overview
 
-Kepler exports metrics in Prometheus format. To use Kepler Operator, you need:
+Kepler exports metrics in Prometheus format. You can use Kepler Operator with:
 
-1. **prometheus-operator** - **REQUIRED** for ServiceMonitor support (Kepler Operator creates ServiceMonitor resources)
+1. **prometheus-operator** - Optional, for ServiceMonitor support (Kepler Operator creates ServiceMonitor resources only when it is installed)
 2. **Prometheus** - Optional, to collect and store Kepler metrics for visualization
 3. **Grafana** - Optional, to visualize metrics with dashboards
 
-**Important**: Kepler Operator requires prometheus-operator to be installed because it creates ServiceMonitor custom resources. You can install just prometheus-operator without Prometheus/Grafana, but you won't be able to collect or visualize metrics.
+**Important**: You can install just prometheus-operator without Prometheus/Grafana, but you won't be able to collect or visualize metrics.
 
 ## What Do You Need?
 
-### Required: prometheus-operator
+### Optional: prometheus-operator
 
-**You MUST install prometheus-operator** before installing Kepler Operator. The operator will fail to reconcile PowerMonitor resources without it.
+Install prometheus-operator before installing Kepler Operator if you want ServiceMonitors for Kepler. Without it, the operator still deploys Kepler but does not create ServiceMonitors.
+
+The operator checks for the ServiceMonitor CRD only when it starts. If you install prometheus-operator after Kepler Operator, restart the operator:
+
+```bash
+kubectl rollout restart -n kepler-operator deployment/kepler-operator-controller
+```
 
 ### Optional: Full Monitoring Stack
 

@@ -4,14 +4,73 @@
 package k8s
 
 import (
+	"fmt"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 	appsv1 "k8s.io/api/apps/v1"
 	rbacv1 "k8s.io/api/rbac/v1"
+	apierrors "k8s.io/apimachinery/pkg/api/errors"
+	"k8s.io/apimachinery/pkg/api/meta"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"k8s.io/apimachinery/pkg/runtime/schema"
 	"sigs.k8s.io/controller-runtime/pkg/client"
+	"sigs.k8s.io/controller-runtime/pkg/client/apiutil"
 )
+
+// errMapper is a RESTMapper whose RESTMapping always fails with err
+type errMapper struct {
+	meta.RESTMapper
+	err error
+}
+
+func (m errMapper) RESTMapping(schema.GroupKind, ...string) (*meta.RESTMapping, error) {
+	return nil, m.err
+}
+
+func TestIsAPIServed(t *testing.T) {
+	gvk := schema.GroupVersionKind{Group: "monitoring.coreos.com", Version: "v1", Kind: "ServiceMonitor"}
+	gv := gvk.GroupVersion()
+
+	served := meta.NewDefaultRESTMapper(nil)
+	served.Add(gvk, meta.RESTScopeNamespace)
+
+	tt := []struct {
+		name    string
+		mapper  meta.RESTMapper
+		want    bool
+		wantErr bool
+	}{
+		{name: "kind is served", mapper: served, want: true},
+		{name: "kind is not served", mapper: meta.NewDefaultRESTMapper(nil), want: false},
+		{
+			// controller-runtime returns this when aggregated discovery does not list the group
+			name: "group is not served",
+			mapper: errMapper{err: &apiutil.ErrResourceDiscoveryFailed{
+				gv: &meta.NoResourceMatchError{PartialResource: gv.WithResource("")},
+			}},
+			want: false,
+		},
+		{
+			name: "discovery fails",
+			mapper: errMapper{err: fmt.Errorf("failed to get API group resources: %w",
+				&apiutil.ErrResourceDiscoveryFailed{gv: apierrors.NewServiceUnavailable("unavailable")})},
+			wantErr: true,
+		},
+	}
+
+	for _, tc := range tt {
+		t.Run(tc.name, func(t *testing.T) {
+			got, err := IsAPIServed(tc.mapper, gvk)
+			if tc.wantErr {
+				assert.Error(t, err)
+			} else {
+				assert.NoError(t, err)
+			}
+			assert.Equal(t, tc.want, got)
+		})
+	}
+}
 
 func TestGVKName(t *testing.T) {
 	tt := []struct {
