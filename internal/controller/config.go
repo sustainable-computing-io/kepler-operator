@@ -18,10 +18,14 @@ var Config = struct {
 	Cluster              k8s.Cluster
 	TokenRefreshInterval time.Duration
 	TokenTTL             time.Duration
+	// HasServiceMonitorAPI is false when the cluster does not serve the
+	// monitoring.coreos.com/v1 ServiceMonitor API (no Prometheus Operator)
+	HasServiceMonitorAPI bool
 }{
 	KubeRbacProxyImage:   "quay.io/brancz/kube-rbac-proxy:v0.19.0",
 	Image:                "",
 	Cluster:              k8s.Kubernetes,
 	TokenRefreshInterval: 24 * time.Hour,
 	TokenTTL:             168 * time.Hour,
+	HasServiceMonitorAPI: true,
 }

@@ -10,7 +10,7 @@ Before installing Kepler Operator, ensure you have:
 - **kubectl** configured to communicate with your cluster
 - **Helm** version 3.0.0 or higher installed
 - **cert-manager** version 1.18.0 or higher (for webhook certificates)
-- **prometheus-operator** (for ServiceMonitor support - required)
+- **prometheus-operator** (optional, for ServiceMonitor support)
 
 ### Required: cert-manager
 
@@ -34,19 +34,23 @@ kubectl apply -f https://github.com/cert-manager/cert-manager/releases/download/
 kubectl wait --for=condition=Ready pods --all -n cert-manager --timeout=300s
 ```
 
-### Required: prometheus-operator
+### Optional: prometheus-operator
 
-Kepler Operator requires prometheus-operator to be installed because it creates ServiceMonitor resources for metrics collection.
+> Kepler Operator `0.25.0` still requires the ServiceMonitor CRD. To skip this prerequisite, use an operator image that includes optional ServiceMonitor support.
 
-> **Important**: You only need **prometheus-operator** (for the ServiceMonitor CRD). A full monitoring stack with Prometheus and Grafana is optional.
+Kepler Operator checks for the ServiceMonitor CRD at startup. If the CRD is missing, the operator deploys Kepler but skips creating the exporter's ServiceMonitor. If you install the CRD later, restart Kepler Operator.
 
-**Check if prometheus-operator is already installed:**
+```bash
+kubectl rollout restart -n kepler-operator deployment/kepler-operator-controller
+```
+
+**Check if the ServiceMonitor CRD is installed:**
 
 ```bash
 kubectl get crd servicemonitors.monitoring.coreos.com
 ```
 
-If the CRD exists, prometheus-operator is already installed and you can skip to [Installation Methods](#installation-methods).
+If the CRD exists, skip to [Installation Methods](#installation-methods).
 
 **If not installed**, see the detailed guide:
 
@@ -54,7 +58,7 @@ If the CRD exists, prometheus-operator is already installed and you can skip to 
 
 This guide covers:
 
-- Installing prometheus-operator (required)
+- Installing prometheus-operator
 - Optional: Installing Prometheus and Grafana for metrics visualization
 - Configuring ServiceMonitor discovery
 - Troubleshooting monitoring integration
@@ -71,11 +75,11 @@ kubectl version --short
 kubectl get pods -n cert-manager
 kubectl get crd certificates.cert-manager.io
 
-# Check prometheus-operator CRD exists
+# Optional: check prometheus-operator CRD exists (needed for ServiceMonitors)
 kubectl get crd servicemonitors.monitoring.coreos.com
 ```
 
-All commands should complete successfully before proceeding with installation.
+The Kubernetes version and cert-manager checks should complete successfully before proceeding with installation.
 
 ## Installation Methods
 
