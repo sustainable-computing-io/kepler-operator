@@ -337,7 +337,11 @@ If CRD doesn't exist, prometheus-operator is not installed.
 
 See the **[Monitoring Stack Setup Guide](../installation/monitoring-stack-kubernetes.md)** for detailed installation instructions.
 
-After installing prometheus-operator, the operator will automatically create the ServiceMonitor.
+The operator checks for the ServiceMonitor CRD only when it starts. After installing prometheus-operator, restart the operator so that it creates the ServiceMonitor:
+
+```bash
+kubectl rollout restart -n kepler-operator deployment/kepler-operator-controller
+```
 
 ---
 

@@ -277,6 +277,18 @@ func main() {
 		os.Exit(1)
 	}
 
+	// ServiceMonitor needs the Prometheus Operator CRDs, which plain Kubernetes may lack.
+	// This is checked only at startup, so CRDs installed later need an operator restart.
+	smGVK := monv1.SchemeGroupVersion.WithKind(monv1.ServiceMonitorsKind)
+	controller.Config.HasServiceMonitorAPI, err = k8s.IsAPIServed(mgr.GetRESTMapper(), smGVK)
+	if err != nil {
+		setupLog.Error(err, "unable to check for the ServiceMonitor API", "gvk", smGVK)
+		os.Exit(1)
+	}
+	if !controller.Config.HasServiceMonitorAPI {
+		setupLog.Info("ServiceMonitor API not found; ServiceMonitors will not be created until the CRD is installed and the operator is restarted", "gvk", smGVK)
+	}
+
 	if err = (&controller.TokenExpiryReconciler{
 		Client: mgr.GetClient(),
 		Scheme: mgr.GetScheme(),

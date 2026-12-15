@@ -17,7 +17,7 @@ Choose your platform to begin:
 ### Installation Guides
 
 - **[Kubernetes Installation (Helm)](installation/kubernetes.md)** - Install on vanilla Kubernetes using Helm
-  - Includes prerequisites: cert-manager and prometheus-operator
+  - Includes prerequisites: cert-manager (required) and prometheus-operator (optional)
   - Optional: Prometheus and Grafana for metrics visualization
 - **[OpenShift Installation (OperatorHub)](installation/openshift.md)** - Install via OperatorHub/OLM
   - Uses OpenShift's built-in certificate management
@@ -26,7 +26,7 @@ Choose your platform to begin:
 ### Prerequisites
 
 - **[Setting up Monitoring Stack on Kubernetes](installation/monitoring-stack-kubernetes.md)** - Guide for prometheus-operator, Prometheus, and Grafana
-  - prometheus-operator is **REQUIRED** (Kepler Operator creates ServiceMonitor resources)
+  - prometheus-operator is optional (Kepler Operator creates ServiceMonitor resources only when it is installed)
   - Prometheus and Grafana are optional (needed only for metrics visualization)
 
 ## Guides
@@ -66,7 +66,8 @@ If you want to contribute to Kepler Operator or understand its internals, see th
 # 1. Install cert-manager (required)
 kubectl apply -f https://github.com/cert-manager/cert-manager/releases/download/v1.18.2/cert-manager.yaml
 
-# 2. Install prometheus-operator (required)
+# 2. Install prometheus-operator for ServiceMonitor support.
+# Kepler Operator 0.25.0 requires the CRD even if you don't use ServiceMonitors.
 # Using kube-prometheus-stack (includes Prometheus + Grafana)
 helm repo add prometheus-community https://prometheus-community.github.io/helm-charts
 helm install prometheus prometheus-community/kube-prometheus-stack \

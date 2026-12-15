@@ -10,6 +10,8 @@ import (
 	"github.com/sustainable.computing.io/kepler-operator/api/v1alpha1"
 	appsv1 "k8s.io/api/apps/v1"
 	corev1 "k8s.io/api/core/v1"
+	"k8s.io/apimachinery/pkg/api/meta"
+	"k8s.io/apimachinery/pkg/runtime/schema"
 	"k8s.io/utils/ptr"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 )
@@ -164,6 +166,20 @@ func GVKName(o client.Object) string {
 		return fmt.Sprintf("%s/%s (%s)", ns, name, gvk)
 	}
 	return fmt.Sprintf("%s (%s)", name, gvk)
+}
+
+// IsAPIServed reports whether the API server serves the given kind. A kind
+// that is not served is not an error; any other lookup failure is returned.
+func IsAPIServed(mapper meta.RESTMapper, gvk schema.GroupVersionKind) (bool, error) {
+	_, err := mapper.RESTMapping(gvk.GroupKind(), gvk.Version)
+	switch {
+	case err == nil:
+		return true, nil
+	case meta.IsNoMatchError(err):
+		return false, nil
+	default:
+		return false, err
+	}
 }
 
 func FindCondition(c []v1alpha1.Condition, t v1alpha1.ConditionType) (v1alpha1.Condition, error) {

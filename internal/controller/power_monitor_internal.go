@@ -134,13 +134,16 @@ func (r *PowerMonitorInternalReconciler) SetupWithManager(mgr ctrl.Manager) erro
 		Owns(&corev1.ServiceAccount{}, genChanged).
 		Owns(&corev1.Service{}, genChanged).
 		Owns(&appsv1.DaemonSet{}, resVerChanged).
-		Owns(&monv1.ServiceMonitor{}, genChanged).
 		Owns(&rbacv1.ClusterRoleBinding{}, genChanged).
 		Owns(&rbacv1.ClusterRole{}, genChanged).
 		// NOTE: requires resVerChanged for ConfigMap & Secret since
 		// they don't have metadata.generation
 		Watches(&corev1.ConfigMap{}, configMapHandler, resVerChanged).
 		Watches(&corev1.Secret{}, secretHandler, resVerChanged)
+
+	if Config.HasServiceMonitorAPI {
+		c = c.Owns(&monv1.ServiceMonitor{}, genChanged)
+	}
 
 	if Config.Cluster == k8s.OpenShift {
 		c = c.Owns(&secv1.SecurityContextConstraints{}, genChanged)
@@ -448,7 +451,7 @@ func securityPowerMonitorReconcilers(pmi *v1alpha1.PowerMonitorInternal, cluster
 	return rs
 }
 
-func powerMonitorExporters(pmi *v1alpha1.PowerMonitorInternal, ds *appsv1.DaemonSet, cluster k8s.Cluster) ([]reconciler.Reconciler, error) {
+func powerMonitorExporters(pmi *v1alpha1.PowerMonitorInternal, ds *appsv1.DaemonSet, cluster k8s.Cluster, hasServiceMonitorAPI bool) ([]reconciler.Reconciler, error) {
 	if cleanup := !pmi.DeletionTimestamp.IsZero(); cleanup {
 		rs := resourceReconcilers(
 			deleteResource,
@@ -510,14 +513,16 @@ func powerMonitorExporters(pmi *v1alpha1.PowerMonitorInternal, ds *appsv1.Daemon
 	rs = append(rs, resourceReconcilers(updateResource, ds)...)
 
 	// deploy service monitor
-	rs = append(rs,
-		reconciler.PowerMonitorServiceMonitorReconciler{
-			Pmi:        pmi,
-			Sm:         sm,
-			EnableRBAC: enableRBAC,
-			EnableUWM:  enableUWM,
-		},
-	)
+	if hasServiceMonitorAPI {
+		rs = append(rs,
+			reconciler.PowerMonitorServiceMonitorReconciler{
+				Pmi:        pmi,
+				Sm:         sm,
+				EnableRBAC: enableRBAC,
+				EnableUWM:  enableUWM,
+			},
+		)
+	}
 
 	rs = append(rs, resourceReconcilers(updateResource, openshiftPowerMonitorNamespacedResources(pmi, cluster)...)...)
 	return rs, nil
@@ -553,7 +558,7 @@ func (r PowerMonitorInternalReconciler) reconcilersForPowerMonitor(pmi *v1alpha1
 	}
 
 	// update with image to be used (initial setup for testing then fix to be top level)
-	exporterReconcilers, err := powerMonitorExporters(pmi, ds, Config.Cluster)
+	exporterReconcilers, err := powerMonitorExporters(pmi, ds, Config.Cluster, Config.HasServiceMonitorAPI)
 	if err != nil {
 		return nil, fmt.Errorf("failed to create power monitor exporters: %w", err)
 	}

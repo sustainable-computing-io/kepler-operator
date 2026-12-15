@@ -164,33 +164,6 @@ kubectl logs -n kepler-operator deployment/kepler-operator-controller --tail=100
 
 **Common causes**:
 
-1. **prometheus-operator not installed** (MOST COMMON):
-
-   ```text
-   ERROR controller-runtime.source.EventHandler if kind is a CRD, it should be installed before calling Start
-   {"kind": "ServiceMonitor.monitoring.coreos.com", "error": "failed to get restmapping: no matches for kind \"ServiceMonitor\" in version \"monitoring.coreos.com/v1\""}
-   ```
-
-   **Problem**: Kepler Operator requires prometheus-operator because it creates ServiceMonitor resources. Without it, the operator cannot complete reconciliation and the DaemonSet is never created.
-
-   **Solution**: Install prometheus-operator.
-
-   See the **[Monitoring Stack Setup Guide](../installation/monitoring-stack-kubernetes.md)** for detailed installation instructions.
-
-   **Quick check if installed**:
-
-   ```bash
-   # Check if ServiceMonitor CRD exists
-   kubectl get crd servicemonitors.monitoring.coreos.com
-   ```
-
-   Once prometheus-operator is installed:
-
-   ```bash
-   # The operator will automatically reconcile and create the DaemonSet
-   kubectl get daemonset -n power-monitor --watch
-   ```
-
 1. **Namespace permissions**:
 
    Check operator has permissions to create resources in the power-monitor namespace:
@@ -398,7 +371,15 @@ kubectl describe powermonitor power-monitor
 kubectl get servicemonitor power-monitor -n power-monitor
 ```
 
-Use your configured deployment namespace if it differs from the default. Check operator logs using [Step 1](#step-1-check-operator-health) for reconciliation errors. On Kubernetes, install the [required monitoring stack](../installation/monitoring-stack-kubernetes.md) if the CRD is missing.
+Use your configured deployment namespace if it differs from the default. Check operator logs using [Step 1](#step-1-check-operator-health) for reconciliation errors. On Kubernetes, install [prometheus-operator](../installation/monitoring-stack-kubernetes.md) if the CRD is missing.
+
+Kepler Operator checks for the ServiceMonitor CRD only at startup. If the CRD is missing, it logs `ServiceMonitor API not found` and skips ServiceMonitor creation. Removing the CRD while the operator is running can cause `Reconciled=False` on the PowerMonitor.
+
+After installing or removing the CRD, restart Kepler Operator with the following command.
+
+```bash
+kubectl rollout restart -n kepler-operator deployment/kepler-operator-controller
+```
 
 In RBAC security mode, the operator creates the exporter ServiceMonitor only when `allowedSANames` includes `openshift-user-workload-monitoring:prometheus-user-workload`. On OpenShift, also enable User Workload Monitoring; see [Prometheus integration](validating-prometheus-integration.md).
 
