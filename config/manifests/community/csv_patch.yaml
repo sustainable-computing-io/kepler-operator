@@ -1,0 +1,32 @@
+# This package uses semver-mode on OperatorHub.io, which rejects a CSV that sets replaces.
+- op: remove
+  path: /spec/replaces
+- op: replace
+  path: /spec/links
+  value:
+  - name: PowerMonitor Guide
+    url: https://github.com/sustainable-computing-io/kepler-operator/blob/main/docs/user/reference/power-monitor.md
+  - name: Kepler Project
+    url: https://sustainable-computing.io/
+# Same text as the base, except for Prerequisites.
+- op: replace
+  path: /spec/description
+  value: |-
+    Kepler (Kubernetes-based Efficient Power Level Exporter) is a Prometheus exporter that
+    measures energy consumption metrics at the container, pod, and node level in Kubernetes clusters.
+
+    ### Prerequisites
+    The [Prometheus Operator](https://prometheus-operator.dev/) is optional. Kepler Operator checks for the ServiceMonitor
+    CRD at startup. If the CRD is missing, the operator deploys Kepler but skips creating a ServiceMonitor for it.
+    If you install the CRD later, delete the operator's pod to restart it.
+
+    ### Documentation
+    * [User Documentation](https://github.com/sustainable-computing-io/kepler-operator/blob/main/README.md)
+    * [Developer Guide](https://github.com/sustainable-computing-io/kepler-operator/tree/main/docs/developer)
+
+    ### Contributing
+    * [Report Bugs](https://github.com/sustainable-computing-io/kepler-operator/issues/new?template=bug_report.md) - Found a bug? Let us know!
+    * [Browse Issues](https://github.com/sustainable-computing-io/kepler-operator/issues) - See what we're working on
+
+    ### License
+    Licensed under [Apache License, Version 2.0](http://www.apache.org/licenses/LICENSE-2.0)

@@ -76,7 +76,7 @@ kepler-operator/
 │   └── version/        # Version info
 ├── config/             # Kustomize configs (operator-sdk scaffolding)
 ├── manifests/helm/     # Helm chart
-├── bundle/             # Auto-generated OLM bundle — do not edit
+├── bundle/             # Auto-generated OLM bundles (openshift, community) — do not edit
 ├── tests/              # E2E tests (separate Go module)
 ├── hack/               # Development scripts
 └── docs/               # User and developer documentation
