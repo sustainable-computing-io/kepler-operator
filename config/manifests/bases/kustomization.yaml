@@ -1,0 +1,2 @@
+resources:
+- kepler-operator.clusterserviceversion.yaml
