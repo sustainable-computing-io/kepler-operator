@@ -192,6 +192,9 @@ install_oc() {
 	local os="$GOOS"
 	[[ $os == "darwin" ]] && os="mac"
 
+	# NOTE: the mirror has no suffix for amd64 builds
+	[[ $GOARCH == "amd64" ]] || os="$os-$GOARCH"
+
 	local install="$OC_URL/openshift-client-$os.tar.gz"
 	# NOTE: tar should be extracted to a tmp dir since it also contains kubectl
 	# which overwrites kubectl installed by install_kubectl above
