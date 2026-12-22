@@ -410,16 +410,17 @@ func NewPowerMonitorServiceMonitor(d components.Detail, pmi *v1alpha1.PowerMonit
 			},
 		}
 	}
-	relabelings := []*monv1.RelabelConfig{{
+	relabelings := []monv1.RelabelConfig{{
 		Action:      "replace",
-		Regex:       "(.*)",
-		Replacement: "$1",
+		Regex:       ptr.To("(.*)"),
+		Replacement: ptr.To("$1"),
 		SourceLabels: []monv1.LabelName{
 			"__meta_kubernetes_pod_node_name",
 		},
 		TargetLabel: "instance",
 	}}
 
+	// NOTE: keep the schemes in lower case, because ServiceMonitor CRDs from v0.65.0 to v0.86.2 reject monv1.SchemeHTTP ("HTTP")
 	sm := &monv1.ServiceMonitor{
 		TypeMeta: metav1.TypeMeta{
 			APIVersion: monv1.SchemeGroupVersion.String(),
@@ -433,7 +434,7 @@ func NewPowerMonitorServiceMonitor(d components.Detail, pmi *v1alpha1.PowerMonit
 		Spec: monv1.ServiceMonitorSpec{
 			Endpoints: []monv1.Endpoint{{
 				Port:           PowerMonitorServicePortName,
-				Scheme:         "http",
+				Scheme:         ptr.To(monv1.Scheme("http")),
 				RelabelConfigs: relabelings,
 			}},
 			JobLabel: "app.kubernetes.io/name",
@@ -445,28 +446,34 @@ func NewPowerMonitorServiceMonitor(d components.Detail, pmi *v1alpha1.PowerMonit
 	if pmi.Spec.Kepler.Deployment.Security.Mode == v1alpha1.SecurityModeRBAC {
 		sm.Spec.Endpoints = []monv1.Endpoint{{
 			Port:           SecurePortName,
-			Scheme:         "https",
+			Scheme:         ptr.To(monv1.Scheme("https")),
 			RelabelConfigs: relabelings,
-			Authorization: &monv1.SafeAuthorization{
-				Type: "Bearer",
-				Credentials: &corev1.SecretKeySelector{
-					LocalObjectReference: corev1.LocalObjectReference{
-						Name: SecretUWMTokenName,
-					},
-					Key: ServiceAccountTokenKey,
-				},
-			},
-			TLSConfig: &monv1.TLSConfig{
-				SafeTLSConfig: monv1.SafeTLSConfig{
-					CA: monv1.SecretOrConfigMap{
-						ConfigMap: &corev1.ConfigMapKeySelector{
-							LocalObjectReference: corev1.LocalObjectReference{
-								Name: PowerMonitorCertsCABundleName,
+			HTTPConfigWithProxyAndTLSFiles: monv1.HTTPConfigWithProxyAndTLSFiles{
+				HTTPConfigWithTLSFiles: monv1.HTTPConfigWithTLSFiles{
+					HTTPConfigWithoutTLS: monv1.HTTPConfigWithoutTLS{
+						Authorization: &monv1.SafeAuthorization{
+							Type: "Bearer",
+							Credentials: &corev1.SecretKeySelector{
+								LocalObjectReference: corev1.LocalObjectReference{
+									Name: SecretUWMTokenName,
+								},
+								Key: ServiceAccountTokenKey,
 							},
-							Key: "service-ca.crt",
 						},
 					},
-					ServerName: fmt.Sprintf("%s.%s.svc", pmi.Name, pmi.Namespace()),
+					TLSConfig: &monv1.TLSConfig{
+						SafeTLSConfig: monv1.SafeTLSConfig{
+							CA: monv1.SecretOrConfigMap{
+								ConfigMap: &corev1.ConfigMapKeySelector{
+									LocalObjectReference: corev1.LocalObjectReference{
+										Name: PowerMonitorCertsCABundleName,
+									},
+									Key: "service-ca.crt",
+								},
+							},
+							ServerName: ptr.To(fmt.Sprintf("%s.%s.svc", pmi.Name, pmi.Namespace())),
+						},
+					},
 				},
 			},
 		}}

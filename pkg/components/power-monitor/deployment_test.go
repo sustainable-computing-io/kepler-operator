@@ -1462,11 +1462,11 @@ func TestPowerMonitorServiceMonitor(t *testing.T) {
 			spec: v1alpha1.PowerMonitorInternalKeplerSpec{},
 			endpoints: []monv1.Endpoint{{
 				Port:   PowerMonitorServicePortName,
-				Scheme: "http",
-				RelabelConfigs: []*monv1.RelabelConfig{{
+				Scheme: ptr.To(monv1.Scheme("http")),
+				RelabelConfigs: []monv1.RelabelConfig{{
 					Action:      "replace",
-					Regex:       "(.*)",
-					Replacement: "$1",
+					Regex:       ptr.To("(.*)"),
+					Replacement: ptr.To("$1"),
 					SourceLabels: []monv1.LabelName{
 						"__meta_kubernetes_pod_node_name",
 					},
@@ -1496,36 +1496,42 @@ func TestPowerMonitorServiceMonitor(t *testing.T) {
 			},
 			endpoints: []monv1.Endpoint{{
 				Port:   SecurePortName,
-				Scheme: "https",
-				RelabelConfigs: []*monv1.RelabelConfig{{
+				Scheme: ptr.To(monv1.Scheme("https")),
+				RelabelConfigs: []monv1.RelabelConfig{{
 					Action:      "replace",
-					Regex:       "(.*)",
-					Replacement: "$1",
+					Regex:       ptr.To("(.*)"),
+					Replacement: ptr.To("$1"),
 					SourceLabels: []monv1.LabelName{
 						"__meta_kubernetes_pod_node_name",
 					},
 					TargetLabel: "instance",
 				}},
-				Authorization: &monv1.SafeAuthorization{
-					Type: "Bearer",
-					Credentials: &corev1.SecretKeySelector{
-						LocalObjectReference: corev1.LocalObjectReference{
-							Name: SecretUWMTokenName,
-						},
-						Key: ServiceAccountTokenKey,
-					},
-				},
-				TLSConfig: &monv1.TLSConfig{
-					SafeTLSConfig: monv1.SafeTLSConfig{
-						CA: monv1.SecretOrConfigMap{
-							ConfigMap: &corev1.ConfigMapKeySelector{
-								LocalObjectReference: corev1.LocalObjectReference{
-									Name: PowerMonitorCertsCABundleName,
+				HTTPConfigWithProxyAndTLSFiles: monv1.HTTPConfigWithProxyAndTLSFiles{
+					HTTPConfigWithTLSFiles: monv1.HTTPConfigWithTLSFiles{
+						HTTPConfigWithoutTLS: monv1.HTTPConfigWithoutTLS{
+							Authorization: &monv1.SafeAuthorization{
+								Type: "Bearer",
+								Credentials: &corev1.SecretKeySelector{
+									LocalObjectReference: corev1.LocalObjectReference{
+										Name: SecretUWMTokenName,
+									},
+									Key: ServiceAccountTokenKey,
 								},
-								Key: "service-ca.crt",
 							},
 						},
-						ServerName: "power-monitor-internal.power-monitor-internal.svc",
+						TLSConfig: &monv1.TLSConfig{
+							SafeTLSConfig: monv1.SafeTLSConfig{
+								CA: monv1.SecretOrConfigMap{
+									ConfigMap: &corev1.ConfigMapKeySelector{
+										LocalObjectReference: corev1.LocalObjectReference{
+											Name: PowerMonitorCertsCABundleName,
+										},
+										Key: "service-ca.crt",
+									},
+								},
+								ServerName: ptr.To("power-monitor-internal.power-monitor-internal.svc"),
+							},
+						},
 					},
 				},
 			}},
