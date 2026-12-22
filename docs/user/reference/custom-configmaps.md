@@ -97,6 +97,7 @@ data:
     exporter:
       stdout:
         enabled: true
+        interval: 10s # how often Kepler prints the power table, 2s by default
 ```
 
 ### 📊 Example 2: Customizing Prometheus Exporter Settings
@@ -207,8 +208,8 @@ data:
 - Requires an operator build with Kepler v0.12.0 configuration support
 - The default is `[rapl, hwmon]`. Kepler selects the first backend that initializes successfully and reports zones at startup; there is no runtime failover
 - Use `[hwmon]` to select only HWMON, or `[fake]` for development and testing
-- The legacy settings `experimental.hwmon.forceEnabled: true` and `dev.fake-cpu-meter.enabled: true` remain supported in v0.12.0, but are deprecated and override `cpu.preferredMeters`. If both are enabled, the fake meter wins
-- In v0.12.0, keep `experimental.hwmon.forceEnabled: true` when using HWMON `zones` or `chipRules`. Kepler otherwise drops that tuning when no experimental feature is enabled. Retaining `forceEnabled` selects HWMON exclusively
+- The legacy settings `experimental.hwmon.forceEnabled: true` and `dev.fake-cpu-meter.enabled: true` remain supported, but are deprecated and override `cpu.preferredMeters`. If both are enabled, the fake meter wins
+- `experimental.hwmon.zones` and `experimental.hwmon.chipRules` apply whenever HWMON is the selected meter. They do not need `experimental.hwmon.forceEnabled` since Kepler v0.14.0
 
 ### 🖥️ Example 7: Configuring the GPU DCGM Endpoint
 
@@ -232,6 +233,7 @@ data:
 
 - This feature is **experimental** and requires an operator build with Kepler v0.12.0 configuration support
 - Requires a running DCGM exporter and working NVIDIA device access and driver-library mounts, configured separately from this setting
+- `metricsCacheTTL` sets how long Kepler caches the DCGM exporter metrics (`2s` by default, `0s` turns the cache off)
 - An empty or omitted endpoint uses automatic discovery of the local DCGM exporter pod when no earlier ConfigMap sets one
 - To return to automatic discovery, remove the endpoint from every referenced ConfigMap that sets it
 - An explicit endpoint must serve the GPUs on the same node as Kepler and use HTTP or HTTPS without URL credentials, query parameters, or fragments
