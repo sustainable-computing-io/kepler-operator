@@ -22,16 +22,16 @@ runs:
   using: composite
   steps:
     - name: Checkout source
-      uses: actions/checkout@v4
+      uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
-    - uses: actions/setup-go@v5
+    - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5.6.0
       with:
         go-version-file: go.mod
         check-latest: true
         cache: true
 
     - name: Login to Image Registry
-      uses: docker/login-action@v2
+      uses: docker/login-action@465a07811f14bebb1938fbed4728c6a1ff8901fc # v2.2.0
       if: "!startsWith(inputs.image_registry, 'localhost')" # yamllint disable-line rule:quoted-strings
       with:
         registry: ${{ inputs.image_registry }}
