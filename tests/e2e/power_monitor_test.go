@@ -20,6 +20,7 @@ import (
 	"github.com/sustainable.computing.io/kepler-operator/tests/utils"
 	appsv1 "k8s.io/api/apps/v1"
 	corev1 "k8s.io/api/core/v1"
+	rbacv1 "k8s.io/api/rbac/v1"
 	"k8s.io/apimachinery/pkg/api/errors"
 	"k8s.io/utils/ptr"
 )
@@ -80,6 +81,36 @@ var _ = Describe("PowerMonitor", Serial, func() {
 			Expect(err).NotTo(HaveOccurred(), "unable to get available condition")
 			Expect(available.ObservedGeneration).To(Equal(pm.Generation))
 			Expect(available.Status).To(Equal(v1alpha1.ConditionTrue))
+		})
+
+		It("should restore resources that were changed manually", func() {
+			By("creating PowerMonitor")
+			f.CreateTestPowerMonitor("power-monitor", runningOnVM)
+			pm := f.ExpectPowerMonitorCondition("power-monitor", v1alpha1.Available, v1alpha1.ConditionTrue)
+
+			By("changing the ConfigMap and the ClusterRole")
+			cfm := &corev1.ConfigMap{}
+			f.ExpectResourceExists(pm.Name, controller.PowerMonitorDeploymentNS, cfm)
+			data := cfm.Data
+			cfm.Data = nil
+			Expect(f.Client().Update(context.Background(), cfm)).To(Succeed())
+
+			role := &rbacv1.ClusterRole{}
+			f.ExpectResourceExists(pm.Name, "", role)
+			rules := role.Rules
+			role.Rules = nil
+			Expect(f.Client().Update(context.Background(), role)).To(Succeed())
+
+			By("waiting for the operator to restore them")
+			Eventually(func(g Gomega) {
+				cfm := &corev1.ConfigMap{}
+				g.Expect(f.Client().Get(context.Background(), client.ObjectKey{Name: pm.Name, Namespace: controller.PowerMonitorDeploymentNS}, cfm)).To(Succeed())
+				g.Expect(cfm.Data).To(Equal(data))
+
+				role := &rbacv1.ClusterRole{}
+				g.Expect(f.Client().Get(context.Background(), client.ObjectKey{Name: pm.Name}, role)).To(Succeed())
+				g.Expect(role.Rules).To(Equal(rules))
+			}).WithTimeout(time.Minute).WithPolling(time.Second).Should(Succeed())
 		})
 
 		It("should reject PowerMonitor with invalid name", func() {
