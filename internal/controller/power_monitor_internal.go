@@ -130,14 +130,14 @@ func (r *PowerMonitorInternalReconciler) SetupWithManager(mgr ctrl.Manager) erro
 
 	c := ctrl.NewControllerManagedBy(mgr).
 		For(&v1alpha1.PowerMonitorInternal{}).
-		Owns(&corev1.ConfigMap{}, genChanged).
-		Owns(&corev1.ServiceAccount{}, genChanged).
-		Owns(&corev1.Service{}, genChanged).
+		// NOTE: requires resVerChanged for kinds that don't have
+		// metadata.generation, since genChanged ignores every update to them
+		Owns(&corev1.ConfigMap{}, resVerChanged).
+		Owns(&corev1.ServiceAccount{}, resVerChanged).
+		Owns(&corev1.Service{}, resVerChanged).
 		Owns(&appsv1.DaemonSet{}, resVerChanged).
-		Owns(&rbacv1.ClusterRoleBinding{}, genChanged).
-		Owns(&rbacv1.ClusterRole{}, genChanged).
-		// NOTE: requires resVerChanged for ConfigMap & Secret since
-		// they don't have metadata.generation
+		Owns(&rbacv1.ClusterRoleBinding{}, resVerChanged).
+		Owns(&rbacv1.ClusterRole{}, resVerChanged).
 		Watches(&corev1.ConfigMap{}, configMapHandler, resVerChanged).
 		Watches(&corev1.Secret{}, secretHandler, resVerChanged)
 
