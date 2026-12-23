@@ -42,11 +42,15 @@ func (r Finalizer) Reconcile(ctx context.Context, c client.Client, s *runtime.Sc
 
 	logger.V(3).Info("finalizer state", "deleted", deleted, "finalizer", hasFinalizer)
 
+	// NOTE: send only the finalizer. An update writes back the whole object, and the operator
+	// would then own fields that the user has set
+	patch := client.MergeFromWithOptions(refreshed.DeepCopyObject().(client.Object), client.MergeFromWithOptimisticLock{})
+
 	if deleted && hasFinalizer {
 		logger.V(3).Info("removing finalizer")
 
 		ctrlutil.RemoveFinalizer(refreshed, r.Finalizer)
-		err := c.Update(ctx, refreshed)
+		err := c.Patch(ctx, refreshed, patch)
 		return Result{Error: err, Action: Stop}
 	}
 
@@ -54,7 +58,7 @@ func (r Finalizer) Reconcile(ctx context.Context, c client.Client, s *runtime.Sc
 		logger.V(3).Info("no finalizer found; adding it")
 
 		ctrlutil.AddFinalizer(refreshed, r.Finalizer)
-		err := c.Update(ctx, refreshed)
+		err := c.Patch(ctx, refreshed, patch)
 		return Result{Error: err, Action: Stop}
 	}
 
