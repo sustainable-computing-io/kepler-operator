@@ -36,7 +36,10 @@ updates:
       - go
       - tests
   - package-ecosystem: github-actions
-    directory: /
+    directories:
+      - /
+      - /.github/publish-images
+      - /.github/tools-cache
     schedule:
       day: monday
       interval: weekly

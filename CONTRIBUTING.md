@@ -38,6 +38,8 @@ The Kepler-Operator CI tests perform the following checks:
 
 - [Integration Tests](.github/workflows/pr-checks.yaml)
 
+In workflows and composite actions, pin actions from other repositories to a full commit SHA and add the release tag in a comment on the same line (`owner/action@<full-commit-sha> # vX.Y.Z`). Dependabot proposes updates to these pins.
+
 ### Unit Tests
 
 We run Go tests based on specific build tags for different conditions.
