@@ -64,7 +64,7 @@ type PowerMonitorInternalKeplerConfigSpec struct {
 	// +optional
 	// +kubebuilder:default="500ms"
 	// +kubebuilder:validation:Type=string
-	// +kubebuilder:validation:Pattern="^[0-9]+(\\.[0-9]+)?(ns|us|ms|s|m|h)$"
+	// +kubebuilder:validation:Pattern="^([0-9]+(\\.[0-9]+)?(ns|us|µs|ms|s|m|h))+$"
 	Staleness *metav1.Duration `json:"staleness,omitempty"`
 
 	// SampleRate specifies the interval for monitoring resources (processes, containers, vms, etc.)
@@ -72,7 +72,7 @@ type PowerMonitorInternalKeplerConfigSpec struct {
 	// +optional
 	// +kubebuilder:default="5s"
 	// +kubebuilder:validation:Type=string
-	// +kubebuilder:validation:Pattern="^[0-9]+(\\.[0-9]+)?(ns|us|ms|s|m|h)$"
+	// +kubebuilder:validation:Pattern="^([0-9]+(\\.[0-9]+)?(ns|us|µs|ms|s|m|h))+$"
 	SampleRate *metav1.Duration `json:"sampleRate,omitempty"`
 
 	// MaxTerminated controls terminated workload tracking behavior
