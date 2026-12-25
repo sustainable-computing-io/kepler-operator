@@ -23,9 +23,11 @@ The operator applies every resource with:
 - **forced ownership**: if another field manager owns a field the operator sets,
   the operator takes the field back and its value wins
 
-The operator re-applies its resources whenever they change. For the DaemonSet,
-any change triggers this, so changes to fields the operator owns are reverted
-almost immediately.
+The operator re-applies all of its resources each time it reconciles. A change
+to the DaemonSet or to the spec of the ServiceMonitor triggers a reconciliation,
+so changes to fields the operator owns there are reverted almost immediately.
+Changes to the other resources are reverted at the next reconciliation, for
+example when you change the `PowerMonitor`.
 
 Server-side apply tracks an owner for every field. The operator owns only the
 fields it sets, so you can add other fields and they persist when the operator
@@ -39,7 +41,7 @@ reconciles.
 | Add an environment variable or volume mount to the `power-monitor` container | Kept |
 | Change a field the operator sets (for example `hostPID`, the image, or one of its labels) | Reverted |
 | Add a toleration or a `nodeSelector` entry to the DaemonSet | Rejected with a conflict, or reverted if forced. Use the `PowerMonitor` spec instead |
-| Edit the operator's `power-monitor` ConfigMap | Reverted. Use `additionalConfigMaps` instead |
+| Edit a key the operator sets in the `power-monitor` ConfigMap | Reverted at the next reconciliation. Use `additionalConfigMaps` instead |
 
 ### Atomic Fields
 
@@ -71,7 +73,7 @@ environment variable to the operator's container.
 ### Kepler Configuration
 
 The operator generates the `power-monitor` ConfigMap from the `PowerMonitor`
-spec and reverts any edits to it. To change Kepler settings that the
+spec and reverts edits to the keys it sets. To change Kepler settings that the
 `PowerMonitor` spec does not expose, create your own ConfigMap with a
 `config.yaml` key in the `power-monitor` namespace and reference it from
 `spec.kepler.config.additionalConfigMaps`. The operator merges it into the
