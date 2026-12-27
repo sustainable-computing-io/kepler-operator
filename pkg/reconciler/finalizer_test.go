@@ -35,13 +35,28 @@ func (m *mockClientWithGetError) Get(ctx context.Context, key types.NamespacedNa
 	return errors.NewInternalError(assert.AnError)
 }
 
-// mockClientWithUpdateError simulates Update operation failures
-type mockClientWithUpdateError struct {
+// mockClientWithPatchError simulates Patch operation failures
+type mockClientWithPatchError struct {
 	client.Client
 }
 
-func (m *mockClientWithUpdateError) Update(ctx context.Context, obj client.Object, opts ...client.UpdateOption) error {
+func (m *mockClientWithPatchError) Patch(ctx context.Context, obj client.Object, patch client.Patch, opts ...client.PatchOption) error {
 	return errors.NewInternalError(assert.AnError)
+}
+
+// mockClientWithPatchBody keeps the body of the last Patch operation
+type mockClientWithPatchBody struct {
+	client.Client
+	body string
+}
+
+func (m *mockClientWithPatchBody) Patch(ctx context.Context, obj client.Object, patch client.Patch, opts ...client.PatchOption) error {
+	body, err := patch.Data(obj)
+	if err != nil {
+		return err
+	}
+	m.body = string(body)
+	return m.Client.Patch(ctx, obj, patch, opts...)
 }
 
 // createTestScheme creates and returns a runtime scheme with required types
@@ -206,10 +221,10 @@ func TestFinalizerEdgeCases(t *testing.T) {
 			errorContains:  "failed to refresh",
 		},
 		{
-			name: "Update operation fails when adding finalizer",
+			name: "Patch operation fails when adding finalizer",
 			setupClient: func() client.Client {
 				obj := createTestConfigMap("test-configmap", "test-ns")
-				return &mockClientWithUpdateError{
+				return &mockClientWithPatchError{
 					Client: fake.NewClientBuilder().WithScheme(scheme).WithObjects(obj).Build(),
 				}
 			},
@@ -220,13 +235,13 @@ func TestFinalizerEdgeCases(t *testing.T) {
 			expectedError:  true,
 		},
 		{
-			name: "Update operation fails when removing finalizer",
+			name: "Patch operation fails when removing finalizer",
 			setupClient: func() client.Client {
 				obj := createTestPowerMonitor("test-pmi", "test-ns")
 				now := metav1.Time{Time: time.Now()}
 				obj.DeletionTimestamp = &now
 				obj.Finalizers = []string{testFinalizerName}
-				return &mockClientWithUpdateError{
+				return &mockClientWithPatchError{
 					Client: fake.NewClientBuilder().WithScheme(scheme).WithObjects(obj).Build(),
 				}
 			},
@@ -264,6 +279,54 @@ func TestFinalizerEdgeCases(t *testing.T) {
 			} else {
 				assert.NoError(t, result.Error)
 			}
+		})
+	}
+}
+
+// The operator must not send the spec, otherwise it owns fields that the user has set
+func TestFinalizerSendsOnlyMetadata(t *testing.T) {
+	scheme := createTestScheme()
+	now := metav1.Now()
+
+	added := createTestPowerMonitor("test-pmi", "")
+	added.ResourceVersion = "7"
+	removed := createTestPowerMonitor("test-pmi", "")
+	removed.ResourceVersion = "7"
+	removed.DeletionTimestamp = &now
+	removed.Finalizers = []string{testFinalizerName}
+
+	tests := []struct {
+		name string
+		obj  client.Object
+		body string
+	}{
+		{
+			name: "add finalizer",
+			obj:  added,
+			body: `{"metadata":{"finalizers":["test.finalizer/test"],"resourceVersion":"7"}}`,
+		},
+		{
+			name: "remove finalizer",
+			obj:  removed,
+			body: `{"metadata":{"finalizers":null,"resourceVersion":"7"}}`,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			testClient := &mockClientWithPatchBody{
+				Client: fake.NewClientBuilder().WithScheme(scheme).WithObjects(tt.obj).Build(),
+			}
+			finalizer := Finalizer{
+				Resource:  tt.obj,
+				Finalizer: testFinalizerName,
+				Logger:    logr.Discard(),
+			}
+
+			result := finalizer.Reconcile(context.TODO(), testClient, scheme)
+
+			assert.NoError(t, result.Error)
+			assert.JSONEq(t, tt.body, testClient.body)
 		})
 	}
 }
