@@ -205,6 +205,7 @@ helm template kepler-operator manifests/helm/kepler-operator \
 
 - Verifies CRD sync status (CRDs match `config/crd/bases/`)
 - Renders the Deployment without image overrides and verifies that the default operator image tag matches the chart version
+- Renders the chart with `webhooks.enabled=false` and verifies that it does not need cert-manager
 - Validates all expected resources present
 - Checks project-local tools available
 
@@ -228,7 +229,7 @@ Then wrap entire templates:
 
 ```yaml
 # templates/certificate.yaml
-{{- if .Values.webhooks.certManager.enabled }}
+{{- if and .Values.webhooks.enabled .Values.webhooks.certManager.enabled }}
 # Certificate and Issuer resources
 {{- end }}
 ```

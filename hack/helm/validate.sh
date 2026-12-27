@@ -94,6 +94,32 @@ validate_operator_image_version() {
 	return 0
 }
 
+# Without webhooks the chart must not need cert-manager, and the operator must
+# not start the webhook server, because it has no certificate.
+validate_webhooks_disabled() {
+	info "Validating chart with webhooks disabled..."
+
+	local rendered enable_webhooks
+	rendered=$(helm template kepler-operator "$HELM_CHART_DIR" \
+		--namespace kepler-operator \
+		--set webhooks.enabled=false)
+
+	! grep -q "^apiVersion: cert-manager.io/" <<<"$rendered" || {
+		fail "cert-manager resources are rendered although webhooks are disabled"
+		return 1
+	}
+
+	enable_webhooks=$(yq -r 'select(.kind == "Deployment") |
+		.spec.template.spec.containers[] | select(.name == "manager") |
+		.env[] | select(.name == "ENABLE_WEBHOOKS") | .value' <<<"$rendered")
+	[[ "$enable_webhooks" == "false" ]] || {
+		fail "ENABLE_WEBHOOKS is not false although webhooks are disabled"
+		return 1
+	}
+	ok "Chart does not need cert-manager when webhooks are disabled"
+	return 0
+}
+
 # Validate CRD sync status
 validate_crd_sync() {
 	info "Validating CRD sync status..."
@@ -167,6 +193,7 @@ main() {
 	validate_helm_syntax
 	validate_helm_template
 	validate_operator_image_version
+	validate_webhooks_disabled
 	validate_crd_sync
 	validate_resources
 

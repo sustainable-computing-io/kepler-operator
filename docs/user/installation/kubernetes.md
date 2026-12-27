@@ -16,6 +16,8 @@ Before installing Kepler Operator, ensure you have:
 
 Kepler Operator uses webhooks for validating PowerMonitor resources. These webhooks require TLS certificates, which are managed by cert-manager.
 
+To install without cert-manager, disable the webhooks with `--set webhooks.enabled=false`. The API server then accepts a PowerMonitor with a wrong name, and only its status shows the error.
+
 **Check if cert-manager is already installed:**
 
 ```bash

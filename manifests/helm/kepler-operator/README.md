@@ -8,7 +8,7 @@ Helm chart for deploying the Kepler Operator on Kubernetes.
 
 - Kubernetes >=1.24.0
 - Helm >=3.0.0
-- cert-manager >=1.18.0 (for webhook certificates)
+- cert-manager >=1.18.0 (for webhook certificates, not needed with `webhooks.enabled=false`)
 
 ## Installation
 
