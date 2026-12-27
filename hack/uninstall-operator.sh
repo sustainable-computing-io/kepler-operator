@@ -139,8 +139,8 @@ main() {
 	local label="operators.coreos.com/${OPERATOR}.$OPERATOR_NS="
 
 	header "Going to delete the following"
-	run kubectl get ns kepler || true
-	run kubectl get kepler -A
+	run kubectl get ns power-monitor || true
+	run kubectl get powermonitor || true
 	run kubectl get -n "$OPERATOR_NS" olm -l "$label"
 	run kubectl get crd,clusterrole,clusterrolebinding -l "$label" -A
 	run kubectl get operators "$OPERATOR.$OPERATOR_NS"
@@ -156,8 +156,8 @@ main() {
 
 	header "Deleting $OPERATOR Version $OPERATOR_VERSION"
 
-	run kubectl delete kepler -A --all || true
-	run kubectl delete ns kepler || true
+	run kubectl delete powermonitor --all || true
+	run kubectl delete ns power-monitor || true
 	run kubectl delete -n "$OPERATOR_NS" olm -l "$label"
 	run kubectl delete operators,crd,clusterrole,clusterrolebinding -l "$label" -A || true
 	run kubectl delete operators "$OPERATOR.$OPERATOR_NS" || true
