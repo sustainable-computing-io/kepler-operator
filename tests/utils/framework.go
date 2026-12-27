@@ -703,7 +703,7 @@ func (f *Framework) CreateCACertificate(name, secretName, ns, issuerName string)
 				Algorithm: certv1.RSAKeyAlgorithm,
 				Size:      2048,
 			},
-			IssuerRef: certmetav1.ObjectReference{
+			IssuerRef: certmetav1.IssuerReference{
 				Name: issuerName,
 				Kind: "ClusterIssuer",
 			},
@@ -830,7 +830,7 @@ func (f *Framework) CreateTLSCertificate(name, secretName, ns, issuerName string
 			SecretName: secretName,
 			Duration:   &metav1.Duration{Duration: 8760 * time.Hour},
 			DNSNames:   dnsNames,
-			IssuerRef: certmetav1.ObjectReference{
+			IssuerRef: certmetav1.IssuerReference{
 				Name: issuerName,
 				Kind: "Issuer",
 			},

@@ -135,14 +135,14 @@ spec:
                         description: |-
                           SampleRate specifies the interval for monitoring resources (processes, containers, vms, etc.)
                           Must be a positive duration (e.g., "5s", "1m", "30s"). Negative values are not allowed.
-                        pattern: ^[0-9]+(\.[0-9]+)?(ns|us|ms|s|m|h)$
+                        pattern: ^([0-9]+(\.[0-9]+)?(ns|us|µs|ms|s|m|h))+$
                         type: string
                       staleness:
                         default: 500ms
                         description: |-
                           Staleness specifies how long to wait before considering calculated power values as stale
                           Must be a positive duration (e.g., "500ms", "5s", "1h"). Negative values are not allowed.
-                        pattern: ^[0-9]+(\.[0-9]+)?(ns|us|ms|s|m|h)$
+                        pattern: ^([0-9]+(\.[0-9]+)?(ns|us|µs|ms|s|m|h))+$
                         type: string
                     type: object
                   deployment:
@@ -242,9 +242,10 @@ spec:
                             operator:
                               description: |-
                                 Operator represents a key's relationship to the value.
-                                Valid operators are Exists and Equal. Defaults to Equal.
+                                Valid operators are Exists, Equal, Lt, and Gt. Defaults to Equal.
                                 Exists is equivalent to wildcard for value, so that a pod can
                                 tolerate all taints of a particular category.
+                                Lt and Gt perform numeric comparisons (requires feature gate TaintTolerationComparisonOperators).
                               type: string
                             tolerationSeconds:
                               description: |-

@@ -8,10 +8,8 @@ import (
 	"fmt"
 
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
-	"k8s.io/apimachinery/pkg/runtime"
 	ctrl "sigs.k8s.io/controller-runtime"
 	logf "sigs.k8s.io/controller-runtime/pkg/log"
-	"sigs.k8s.io/controller-runtime/pkg/webhook"
 	"sigs.k8s.io/controller-runtime/pkg/webhook/admission"
 )
 
@@ -29,11 +27,14 @@ var DefaultSecurityConfig = SecurityConfig{
 	Mode:           SecurityModeNone,
 }
 
+// DefaultLogLevel is the log level of a PowerMonitor that does not set one, the CRD has the same default
+const DefaultLogLevel = "info"
+
 var pmonLog = logf.Log.WithName("power-monitor-resource")
 
 // SetupWebhookWithManager registers the webhook for PowerMonitor in the manager.
 func SetupWebhookWithManager(mgr ctrl.Manager) error {
-	return ctrl.NewWebhookManagedBy(mgr).For(&PowerMonitor{}).
+	return ctrl.NewWebhookManagedBy(mgr, &PowerMonitor{}).
 		WithValidator(&PowerMonitorCustomValidator{}).
 		WithDefaulter(&PowerMonitorCustomDefaulter{}).
 		Complete()
@@ -49,15 +50,10 @@ func SetupWebhookWithManager(mgr ctrl.Manager) error {
 type PowerMonitorCustomDefaulter struct {
 }
 
-var _ webhook.CustomDefaulter = &PowerMonitorCustomDefaulter{}
+var _ admission.Defaulter[*PowerMonitor] = &PowerMonitorCustomDefaulter{}
 
-// Default implements webhook.CustomDefaulter so a webhook will be registered for the Kind PowerMonitor.
-func (d *PowerMonitorCustomDefaulter) Default(_ context.Context, obj runtime.Object) error {
-	powerMonitor, ok := obj.(*PowerMonitor)
-
-	if !ok {
-		return fmt.Errorf("expected a PowerMonitor object but got %T", obj)
-	}
+// Default implements admission.Defaulter so a webhook will be registered for the Kind PowerMonitor.
+func (d *PowerMonitorCustomDefaulter) Default(_ context.Context, powerMonitor *PowerMonitor) error {
 	pmonLog.Info("Defaulting for PowerMonitor", "name", powerMonitor.GetName())
 
 	if powerMonitor.Spec.Kepler.Deployment.Security.Mode == "" {
@@ -67,6 +63,12 @@ func (d *PowerMonitorCustomDefaulter) Default(_ context.Context, obj runtime.Obj
 	if powerMonitor.Spec.Kepler.Deployment.Security.AllowedSANames == nil {
 		pmonLog.Info("default", "allowed sa", DefaultSecurityConfig.AllowedSANames)
 		powerMonitor.Spec.Kepler.Deployment.Security.AllowedSANames = DefaultSecurityConfig.AllowedSANames
+	}
+	// NOTE: controller-runtime sends no patch when the defaulter changes nothing, and a missing config section would
+	// stay missing. With the log level set, the section is added and the API server fills in the other CRD defaults.
+	if powerMonitor.Spec.Kepler.Config.LogLevel == "" {
+		pmonLog.Info("default", "log level", DefaultLogLevel)
+		powerMonitor.Spec.Kepler.Config.LogLevel = DefaultLogLevel
 	}
 
 	return nil
@@ -82,14 +84,10 @@ func (d *PowerMonitorCustomDefaulter) Default(_ context.Context, obj runtime.Obj
 type PowerMonitorCustomValidator struct {
 }
 
-var _ webhook.CustomValidator = &PowerMonitorCustomValidator{}
+var _ admission.Validator[*PowerMonitor] = &PowerMonitorCustomValidator{}
 
-// ValidateCreate implements webhook.CustomValidator so a webhook will be registered for the type PowerMonitor.
-func (v *PowerMonitorCustomValidator) ValidateCreate(_ context.Context, obj runtime.Object) (admission.Warnings, error) {
-	powerMonitor, ok := obj.(*PowerMonitor)
-	if !ok {
-		return nil, fmt.Errorf("expected a PowerMonitor object but got %T", obj)
-	}
+// ValidateCreate implements admission.Validator so a webhook will be registered for the type PowerMonitor.
+func (v *PowerMonitorCustomValidator) ValidateCreate(_ context.Context, powerMonitor *PowerMonitor) (admission.Warnings, error) {
 	pmonLog.Info("Validation for PowerMonitor upon creation", "name", powerMonitor.GetName())
 
 	// Enforce a specific name if needed
@@ -100,23 +98,15 @@ func (v *PowerMonitorCustomValidator) ValidateCreate(_ context.Context, obj runt
 	return nil, nil
 }
 
-// ValidateUpdate implements webhook.CustomValidator so a webhook will be registered for the type PowerMonitor.
-func (v *PowerMonitorCustomValidator) ValidateUpdate(_ context.Context, oldObj, newObj runtime.Object) (admission.Warnings, error) {
-	powerMonitor, ok := newObj.(*PowerMonitor)
-	if !ok {
-		return nil, fmt.Errorf("expected a PowerMonitor object for the newObj but got %T", newObj)
-	}
+// ValidateUpdate implements admission.Validator so a webhook will be registered for the type PowerMonitor.
+func (v *PowerMonitorCustomValidator) ValidateUpdate(_ context.Context, _, powerMonitor *PowerMonitor) (admission.Warnings, error) {
 	pmonLog.Info("Validation for PowerMonitor upon update", "name", powerMonitor.GetName())
 
 	return nil, nil
 }
 
-// ValidateDelete implements webhook.CustomValidator so a webhook will be registered for the type PowerMonitor.
-func (v *PowerMonitorCustomValidator) ValidateDelete(_ context.Context, obj runtime.Object) (admission.Warnings, error) {
-	powerMonitor, ok := obj.(*PowerMonitor)
-	if !ok {
-		return nil, fmt.Errorf("expected a PowerMonitor object but got %T", obj)
-	}
+// ValidateDelete implements admission.Validator so a webhook will be registered for the type PowerMonitor.
+func (v *PowerMonitorCustomValidator) ValidateDelete(_ context.Context, powerMonitor *PowerMonitor) (admission.Warnings, error) {
 	pmonLog.Info("Validation for PowerMonitor upon deletion", "name", powerMonitor.GetName())
 
 	return nil, nil
